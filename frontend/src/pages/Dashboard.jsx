@@ -3035,11 +3035,6 @@ SAFE ZONES
 
 )}
 
-
-
-
-
-
                 {/* <SafeLocationCard
                     safeLocations={safeLocations}
                     loading={safeLocationLoading}
