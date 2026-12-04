@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Python
+venv/
+**/venv/
+__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build files
+dist/
+build/
+coverage/
+
+# IDE and system files
+.idea/
+.vscode/
+.DS_Store
+
+# Uploads and local files
+uploads/
+
+# Database backups
+*_backup*.sql
+local_before_aiven_migration.sql
+
+# Logs
+*.log
+
+# Node dependencies
+node_modules/
+**/node_modules/
+
+# Python
+venv/
+.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+.DS_Store

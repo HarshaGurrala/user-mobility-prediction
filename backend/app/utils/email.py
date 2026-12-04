@@ -1,23 +1,30 @@
-import smtplib
-from email.message import EmailMessage
+
+import logging
+import os
+
+import resend
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def send_reset_email(
     recipient_email: str,
     reset_link: str
 ):
+    api_key = os.getenv("RESEND_API_KEY")
+    from_email = os.getenv("RESEND_FROM_EMAIL")
 
-    message = EmailMessage()
+    if not api_key:
+        raise RuntimeError("RESEND_API_KEY is not configured")
 
-    message["Subject"] = "SafePath AI - Reset Your Password"
-    message["From"] = settings.SMTP_FROM_EMAIL
-    message["To"] = recipient_email
+    if not from_email:
+        raise RuntimeError("RESEND_FROM_EMAIL is not configured")
 
-    # Plain-text fallback
-    message.set_content(
-        f"""
+    resend.api_key = api_key
+
+    plain_text = f"""
 Hello,
 
 We received a request to reset your SafePath AI password.
@@ -26,30 +33,27 @@ Reset your password using this link:
 
 {reset_link}
 
-This link is temporary and can only be used once.
+This link expires in 15 minutes and can only be used once.
 
-If you did not request a password reset, you can safely ignore this email.
+If you did not request this, ignore this email.
 
 Regards,
 SafePath AI Team
 """
-    )
 
-    # HTML version
     html_content = f"""
     <html>
-        <body>
+        <body style="font-family: Arial, sans-serif;">
             <h2>SafePath AI - Reset Your Password</h2>
 
             <p>Hello,</p>
 
             <p>
-                We received a request to reset your SafePath AI password.
+                We received a request to reset your
+                SafePath AI password.
             </p>
 
-            <p>
-                Click the button below to reset your password:
-            </p>
+            <p>Click below to reset your password:</p>
 
             <p>
                 <a href="{reset_link}"
@@ -67,12 +71,13 @@ SafePath AI Team
             </p>
 
             <p>
-                This link is temporary and can only be used once.
+                This link expires in 15 minutes
+                and can only be used once.
             </p>
 
             <p>
-                If you did not request a password reset,
-                you can safely ignore this email.
+                If you did not request this,
+                ignore this email.
             </p>
 
             <p>
@@ -83,21 +88,21 @@ SafePath AI Team
     </html>
     """
 
-    message.add_alternative(
-        html_content,
-        subtype="html"
-    )
+    try:
+        logger.info("Sending password reset email through Resend")
 
-    with smtplib.SMTP(
-        settings.SMTP_HOST,
-        settings.SMTP_PORT
-    ) as server:
+        response = resend.Emails.send({
+            "from": from_email,
+            "to": [recipient_email],
+            "subject": "SafePath AI - Reset Your Password",
+            "text": plain_text,
+            "html": html_content
+        })
 
-        server.starttls()
+        logger.info("Resend accepted email. Response: %s", response)
 
-        server.login(
-            settings.SMTP_USERNAME,
-            settings.SMTP_PASSWORD
-        )
+        return response
 
-        server.send_message(message)
+    except Exception:
+        logger.exception("Failed to send password reset email through Resend")
+        raise
