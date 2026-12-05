@@ -110,24 +110,18 @@ object RetrofitClient {
 
 
 
-    private val retrofit: Retrofit by lazy {
+    private val client =
+    OkHttpClient.Builder()
 
+        .connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
 
-        Retrofit.Builder()
+        .addInterceptor(authInterceptor)
+        .addInterceptor(logging)
 
-            .baseUrl(
-                BASE_URL
-            )
-
-            .client(
-                client
-            )
-
-            .addConverterFactory(
-                GsonConverterFactory.create()
-            )
-
-            .build()
+        .build()
 
     }
 

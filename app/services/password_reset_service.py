@@ -50,9 +50,9 @@ def create_password_reset(
 
     # Your frontend/reset page URL
     reset_link = (
-        "https://worrisome-cataract-tannery.ngrok-free.dev"
-        "/auth/reset-password-link"
-        f"?token={token}"
+        "https://safepath-guardian.onrender.com"
+               "/auth/reset-password-link"
+               f"?token={token}"
     )
 
     send_reset_email(
