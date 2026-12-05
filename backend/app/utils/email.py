@@ -1,7 +1,5 @@
 
 import logging
-import os
-
 import resend
 
 from app.core.config import settings
@@ -13,8 +11,8 @@ def send_reset_email(
     recipient_email: str,
     reset_link: str
 ):
-    api_key = os.getenv("RESEND_API_KEY")
-    from_email = os.getenv("RESEND_FROM_EMAIL")
+    api_key = settings.RESEND_API_KEY
+    from_email = settings.RESEND_FROM_EMAIL
 
     if not api_key:
         raise RuntimeError("RESEND_API_KEY is not configured")
@@ -45,45 +43,24 @@ SafePath AI Team
     <html>
         <body style="font-family: Arial, sans-serif;">
             <h2>SafePath AI - Reset Your Password</h2>
-
             <p>Hello,</p>
-
-            <p>
-                We received a request to reset your
-                SafePath AI password.
-            </p>
-
+            <p>We received a request to reset your SafePath AI password.</p>
             <p>Click below to reset your password:</p>
-
             <p>
                 <a href="{reset_link}"
-                   style="
-                       display:inline-block;
-                       padding:12px 24px;
-                       background-color:#2563EB;
-                       color:white;
-                       text-decoration:none;
-                       border-radius:6px;
-                       font-weight:bold;
-                   ">
+                   style="display:inline-block;
+                   padding:12px 24px;
+                   background-color:#2563EB;
+                   color:white;
+                   text-decoration:none;
+                   border-radius:6px;
+                   font-weight:bold;">
                     Reset Password
                 </a>
             </p>
-
-            <p>
-                This link expires in 15 minutes
-                and can only be used once.
-            </p>
-
-            <p>
-                If you did not request this,
-                ignore this email.
-            </p>
-
-            <p>
-                Regards,<br>
-                SafePath AI Team
-            </p>
+            <p>This link expires in 15 minutes and can only be used once.</p>
+            <p>If you did not request this, ignore this email.</p>
+            <p>Regards,<br>SafePath AI Team</p>
         </body>
     </html>
     """
