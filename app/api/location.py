@@ -1,6 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from datetime import datetime
+import os
+import secrets
+
 
 from app.database.database import get_db
 from app.dependencies.auth import get_current_user
@@ -28,83 +31,6 @@ router = APIRouter(
     prefix="/location",
     tags=["Location"]
 )
-
-
-# ==========================================================
-# Save new location (USER only)
-# ==========================================================
-
-# @router.post("/update/{user_id}")
-# def update_location(
-#     user_id: int,
-#     location: LocationCreate,
-#     db: Session = Depends(get_db),
-#     current_user: User = Depends(get_current_user)
-# ):
-
-#     if current_user.id != user_id:
-#         raise HTTPException(
-#             status_code=403,
-#             detail="Cannot update another user's location"
-#         )
-
-
-#     # Save location history
-#     result = add_location(
-#         db,
-#         user_id,
-#         location
-#     )
-
-
-#     # Update user online status
-#     user = (
-#         db.query(User)
-#         .filter(
-#             User.id == user_id
-#         )
-#         .first()
-#     )
-
-
-#     if user:
-
-#         user.last_seen = datetime.utcnow()
-
-#         user.is_online = True
-
-#         db.commit()
-
-
-#     return result
-
-#     # Update user online status
-
-#     user = (
-#         db.query(User)
-#         .filter(
-#             User.id == user_id
-#         )
-#         .first()
-#     )
-
-
-#     if user:
-
-#         user.last_seen = datetime.utcnow()
-
-#         user.is_online = True
-
-#         db.commit()
-
-
-#     return {
-#         "message": "Location updated successfully",
-#         "location": result,
-#         "is_online": True,
-#         "last_seen": user.last_seen if user else None
-#     }
-
 
 
 
@@ -264,4 +190,93 @@ def update_location(
 
         "alert_created":
             alert_created
+    }
+
+
+# def update_iot_location(
+#     user_id: int,
+#     location: LocationCreate,
+#     db: Session = Depends(get_db),
+#     iot_api_key: str = Header(None, alias="X-IOT-API-Key")
+# ):
+
+#     expected_key = os.getenv("IOT_API_KEY")
+
+#     if not expected_key or not iot_api_key:
+#         raise HTTPException(
+#             status_code=401,
+#             detail="Invalid IoT API key"
+#         )
+
+#     if not secrets.compare_digest(iot_api_key, expected_key):
+#         raise HTTPException(
+#             status_code=401,
+#             detail="Invalid IoT API key"
+#         )
+
+#     user = db.query(User).filter(
+#         User.id == user_id
+#     ).first()
+
+#     if not user:
+#         raise HTTPException(
+#             status_code=404,
+#             detail="User not found"
+#         )
+
+#     if user.last_seen and (
+#         datetime.utcnow() - user.last_seen
+#     ).total_seconds() <= 300:
+
+#         return {
+#             "message": "Mobile active. IoT upload skipped.",
+#             "source": "MOBILE"
+#         }
+
+#     result = add_location(
+#         db,
+#         user_id,
+#         location
+#     )
+
+#     return {
+#         "message": "IoT location saved",
+#         "source": "IOT",
+#         "location": result
+#     }
+
+@router.post("/iot/update/{user_id}")
+def update_iot_location(
+    user_id: int,
+    location: LocationCreate,
+    db: Session = Depends(get_db),
+    iot_api_key: str = Header(None, alias="X-IOT-API-Key")
+):
+    expected_key = os.getenv("IOT_API_KEY")
+
+    if not expected_key or not iot_api_key:
+        raise HTTPException(status_code=401, detail="Invalid IoT API key")
+
+    if not secrets.compare_digest(iot_api_key, expected_key):
+        raise HTTPException(status_code=401, detail="Invalid IoT API key")
+
+    user = db.query(User).filter(User.id == user_id).first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.last_seen and (
+        datetime.utcnow() - user.last_seen
+    ).total_seconds() <= 300:
+        return {
+            "message": "Mobile active. IoT upload skipped.",
+            "source": "MOBILE"
+        }
+
+    result = add_location(db, user_id, location)
+
+    return {
+        "message": "IoT location saved",
+        "source": "IOT",
+        "location": result
     }
